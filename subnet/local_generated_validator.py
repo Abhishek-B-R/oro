@@ -751,6 +751,15 @@ def main(arguments: list[str] | None = None) -> int:
             lines.append(f"Trajectories: {error.report_path}")
         print("\n".join(lines), file=sys.stderr)
         return 1
+    except OSError as error:
+        # Every failure after the run directory exists is classified above, so an
+        # OSError that gets here is the run directory itself: LOCAL_OUTPUT_ROOT is
+        # read-only, or a file, or not writable by this user.
+        print(
+            f"Error: cannot create a run directory under {config.output_root}: {error}",
+            file=sys.stderr,
+        )
+        return 2
     print(
         local_report.render_console_report(
             result.summary,

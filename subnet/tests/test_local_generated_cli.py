@@ -197,6 +197,22 @@ def test_lfs_pointer_pack_is_a_configuration_error(
     assert not (tmp_path / "logs").exists()
 
 
+def test_unusable_output_root_is_a_configuration_error(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    agent = tmp_path / "agent.py"
+    agent.write_text("def agent_main(problem_data):\n    return {}\n")
+    not_a_directory = tmp_path / "logs"
+    not_a_directory.write_text("")
+    monkeypatch.setenv("CHUTES_API_KEY", "ch-test")
+    monkeypatch.setenv("LOCAL_OUTPUT_ROOT", str(not_a_directory))
+
+    assert local.main(["--agent-file", str(agent)]) == 2
+    err = capsys.readouterr().err
+    assert f"cannot create a run directory under {not_a_directory}" in err
+    assert "Traceback" not in err
+
+
 def test_cli_prints_generated_results(monkeypatch, tmp_path, capsys) -> None:
     agent = tmp_path / "agent.py"
     agent.touch()
